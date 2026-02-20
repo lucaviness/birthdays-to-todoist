@@ -1,0 +1,4 @@
+synced_birthdays.json
+__pycache__/
+*.pyc
+.env
