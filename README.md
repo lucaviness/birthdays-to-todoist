@@ -1,8 +1,8 @@
 # birthdays-to-todoist
 
-Reads birthdays from Apple Calendar's auto-generated **Birthdays** calendar (synced from Contacts) and creates recurring annual Todoist tasks — one week before each birthday.
+Reads birthdays from Apple Calendar's auto-generated **Birthdays** calendar (synced from Contacts) and creates recurring annual Todoist tasks due on each birthday.
 
-Tasks are titled `First Last's birthday (Jan 27)` and recur every year on the same date.
+Tasks are titled `First Last's birthday` and recur every year on the birthday.
 
 ## Prerequisites
 
@@ -28,12 +28,19 @@ https://app.todoist.com/app/project/6g3rjcMrHqMMF4Jm
 
 ### 3. Set environment variables
 
+Create a `.env` file in the project directory (recommended):
+
+```
+TODOIST_API_TOKEN=your_token_here
+TODOIST_PROJECT_ID=your_project_id_here
+```
+
+Or export them in your shell:
+
 ```bash
 export TODOIST_API_TOKEN="your_token_here"
 export TODOIST_PROJECT_ID="your_project_id_here"
 ```
-
-Add these to your `~/.zshrc` or `~/.bash_profile` to make them permanent.
 
 ## Usage
 
