@@ -3,7 +3,7 @@
 Birthday Calendar → Todoist Tasks
 
 Reads birthdays from Apple Calendar's "Birthdays" calendar and creates
-recurring annual Todoist tasks 7 days before each birthday.
+recurring annual Todoist tasks due on each birthday.
 
 Usage:
     python3 birthday_to_todoist.py [--dry-run]
@@ -17,9 +17,19 @@ import os
 import re
 import subprocess
 import sys
-from datetime import datetime, timedelta
+from datetime import datetime
 
 import requests
+
+# ── Load .env if present ───────────────────────────────────────────────────────
+_env_path = os.path.join(os.path.dirname(__file__), ".env")
+if os.path.exists(_env_path):
+    with open(_env_path) as _f:
+        for _line in _f:
+            _line = _line.strip()
+            if _line and not _line.startswith("#") and "=" in _line:
+                _k, _v = _line.split("=", 1)
+                os.environ.setdefault(_k.strip(), _v.strip())
 
 # ── Configuration ──────────────────────────────────────────────────────────────
 TODOIST_API_TOKEN = os.environ.get("TODOIST_API_TOKEN", "")
@@ -127,17 +137,6 @@ def save_tracking(tracking: dict) -> None:
         json.dump(tracking, f, indent=2, sort_keys=True)
 
 
-# ── Step 4: Calculate reminder date ───────────────────────────────────────────
-def reminder_date(month: int, day: int) -> tuple[int, int]:
-    """
-    Returns (reminder_month, reminder_day) for 7 days before the birthday.
-    Uses year 2000 as a safe leap-year reference so Feb 29 works correctly.
-    """
-    bday = datetime(2000, month, day)
-    reminder = bday - timedelta(days=7)
-    return reminder.month, reminder.day
-
-
 MONTH_ABBR = [
     "", "Jan", "Feb", "Mar", "Apr", "May", "Jun",
     "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
@@ -145,14 +144,14 @@ MONTH_ABBR = [
 
 
 # ── Step 5: Create Todoist task ────────────────────────────────────────────────
-def create_todoist_task(name: str, month: int, day: int, remind_month: int, remind_day: int) -> bool:
+def create_todoist_task(name: str, month: int, day: int) -> bool:
     """
-    POST a new recurring task to Todoist.
+    POST a new recurring task to Todoist due on the birthday itself.
     Returns True on success, False on failure.
     """
-    due_string = f"every {MONTH_ABBR[remind_month]} {remind_day}"
+    due_string = f"every {MONTH_ABBR[month]} {day}"
     payload = {
-        "content": f"{name}'s birthday ({MONTH_ABBR[month]} {day})",
+        "content": f"{name}'s birthday",
         "due_string": due_string,
         "priority": 1,
         "project_id": TODOIST_PROJECT_ID,
@@ -202,14 +201,12 @@ def main():
             skipped_count += 1
             continue
 
-        # Calculate reminder date
-        r_month, r_day = reminder_date(month, day)
-        due_string = f"every {MONTH_ABBR[r_month]} {r_day}"
+        due_string = f"every {MONTH_ABBR[month]} {day}"
 
-        print(f"  {'WOULD CREATE' if DRY_RUN else 'CREATING'}  {name!r:40s} birthday {MONTH_ABBR[month]} {day:2d}  →  remind {due_string}")
+        print(f"  {'WOULD CREATE' if DRY_RUN else 'CREATING'}  {name!r:40s} birthday {MONTH_ABBR[month]} {day:2d}  →  due {due_string}")
 
         if not DRY_RUN:
-            ok = create_todoist_task(name, month, day, r_month, r_day)
+            ok = create_todoist_task(name, month, day)
             if ok:
                 tracking[name] = key
                 save_tracking(tracking)
